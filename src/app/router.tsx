@@ -15,6 +15,7 @@ import ConnectAppsPage from '../pages/ConnectAppsPage';
 import ConnectAppPage from '../pages/ConnectAppPage';
 import ConnectInvitePage from '../pages/ConnectInvitePage';
 import ConnectDocsPage from '../pages/ConnectDocsPage';
+import ImpactPage from '../pages/ImpactPage';
 import ConnectLayout from '../features/connect/layout/ConnectLayout';
 import ConnectAccountGate from '../features/connect/layout/ConnectAccountGate';
 
@@ -83,6 +84,11 @@ export const router = createBrowserRouter([
         ],
     },
 
+    {
+        // Public, anonymized usage numbers (no sign-in, no guest session).
+        path: '/impact',
+        element: <ImpactPage />,
+    },
     {
         // Landing page. "Open IDE" goes to /dashboard, where visitors
         // without a session get a guest session (see ProtectedRoute).

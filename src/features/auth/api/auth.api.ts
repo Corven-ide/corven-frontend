@@ -1,6 +1,7 @@
 // src/features/auth/api/auth.api.ts
 
 import { apiClient } from '../../../lib/api-client';
+import { cohortHeader } from '../../../lib/cohort';
 
 import type {
     AuthResponse,
@@ -10,15 +11,18 @@ import type {
     WalletLoginInput,
 } from '../types/auth.types';
 
-/** Sent with sign-in requests while a guest, so their workspaces come along. */
-function guestHeader(guestToken?: string | null): HeadersInit | undefined {
-    return guestToken ? { Authorization: `Bearer ${guestToken}` } : undefined;
+/**
+ * Sent with sign-in requests: the guest token while a guest, so their
+ * workspaces come along, and the workshop cohort tag if there is one.
+ */
+function guestHeader(guestToken?: string | null): HeadersInit {
+    return { ...cohortHeader(), ...(guestToken ? { Authorization: `Bearer ${guestToken}` } : {}) };
 }
 
 export const authApi = {
     /** Starts a guest session (no sign-in; temporary workspaces only). */
     guestStart(): Promise<AuthResponse> {
-        return apiClient<AuthResponse>('/auth/guest', { method: 'POST', authenticated: false });
+        return apiClient<AuthResponse>('/auth/guest', { method: 'POST', authenticated: false, headers: cohortHeader() });
     },
 
     createWalletChallenge(input: WalletChallengeInput): Promise<WalletChallengeResponse> {
