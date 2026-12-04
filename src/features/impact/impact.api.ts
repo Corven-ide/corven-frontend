@@ -17,6 +17,8 @@ export interface ImpactWorkspace {
     tests: { runs: number; passed: number };
     devnetDeploys: number;
     testnetDeploys: { txHash: string; explorerUrl: string; at: string }[];
+    /** Sample record, not real usage. Older APIs omit it. */
+    demo?: boolean;
 }
 
 export interface ImpactAccount {
@@ -25,6 +27,8 @@ export interface ImpactAccount {
     signedUpAt: string;
     cohort: string | null;
     stillExists: boolean;
+    /** Sample account, not real usage. Older APIs omit it. */
+    demo?: boolean;
     workspaces: ImpactWorkspace[];
 }
 
@@ -47,6 +51,8 @@ export interface ImpactStats {
         devnetDeploys: number;
         accountsDeployedTestnet: number;
         testnetDeploys: number;
+        demoAccounts?: number;
+        demoWorkspaces?: number;
     };
     cohorts: string[];
     accounts: ImpactAccount[];
