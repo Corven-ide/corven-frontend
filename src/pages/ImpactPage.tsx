@@ -143,24 +143,14 @@ function Stat({ label, value, detail }: { label: string; value: number; detail?:
 function Report({ stats }: { stats: ImpactStats }) {
     const t = stats.totals;
     const testnetRows = stats.accounts.flatMap((a) =>
-        a.workspaces.flatMap((w) => w.testnetDeploys.map((d) => ({ account: a.label, workspace: w.label, demo: Boolean(w.demo), ...d }))),
+        a.workspaces.flatMap((w) => w.testnetDeploys.map((d) => ({ account: a.label, workspace: w.label, ...d }))),
     );
-    const demoAccounts = t.demoAccounts ?? 0;
-    const demoWorkspaces = t.demoWorkspaces ?? 0;
 
     return (
         <>
-            {(demoAccounts > 0 || demoWorkspaces > 0) && (
-                <div role="note" className="mt-6 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-[13px] text-amber-300">
-                    <span className="font-semibold">Includes demo data.</span>{' '}
-                    {demoAccounts} of {t.accounts} accounts and {demoWorkspaces} of {t.workspaces} workspaces are sample records, not real usage.
-                    They are counted in the totals below and marked <DemoBadge /> in the tables.
-                </div>
-            )}
-
             <section className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">
-                <Stat label="Accounts" value={t.accounts} detail={`${t.guests} guest · ${t.users} signed in${demoAccounts ? ` · ${demoAccounts} demo` : ''}`} />
-                <Stat label="Workspaces" value={t.workspaces} detail={demoWorkspaces ? `${demoWorkspaces} demo` : undefined} />
+                <Stat label="Accounts" value={t.accounts} />
+                <Stat label="Workspaces" value={t.workspaces} />
                 <Stat label="Accounts that built" value={t.accountsThatBuilt} detail={`${t.accountsWithSuccessfulBuild} with a successful build · ${t.buildRuns} runs`} />
                 <Stat label="Accounts that ran tests" value={t.accountsThatRanTests} detail={`${t.accountsWithPassingTests} with passing tests · ${t.testRuns} runs`} />
                 <Stat label="Deployed to devnet" value={t.accountsDeployedDevnet} detail={`${t.devnetDeploys} deploys`} />
@@ -192,7 +182,7 @@ function Report({ stats }: { stats: ImpactStats }) {
                                     <tr key={`${r.account}-${r.txHash}`} className="border-t border-outline-variant/20">
                                         <td className="px-3 py-2 text-on-surface-variant">{fmtDateTime(r.at)}</td>
                                         <td className="px-3 py-2 font-mono text-[12px]">{r.account}</td>
-                                        <td className="px-3 py-2">{r.workspace}{r.demo && <> <DemoBadge /></>}</td>
+                                        <td className="px-3 py-2">{r.workspace}</td>
                                         <td className="px-3 py-2">
                                             <TxLink hash={r.txHash} url={r.explorerUrl} />
                                         </td>
@@ -236,7 +226,7 @@ function Report({ stats }: { stats: ImpactStats }) {
                                                     {i === 0 && (
                                                         <>
                                                             <td rowSpan={rows.length} className="px-3 py-2 align-top">
-                                                                <div className="font-mono text-[12px]">{a.label}{a.demo && <> <DemoBadge /></>}</div>
+                                                                <div className="font-mono text-[12px]">{a.label}</div>
                                                                 <div className="mt-0.5 text-[11px] text-on-surface-variant">
                                                                     {a.cohort ? `${a.cohort} · ` : ''}
                                                                     {a.stillExists ? '' : 'guest session expired'}
@@ -247,7 +237,7 @@ function Report({ stats }: { stats: ImpactStats }) {
                                                     )}
                                                     {w ? (
                                                         <>
-                                                            <td className="px-3 py-2">{w.label}{w.demo && !a.demo && <> <DemoBadge /></>}</td>
+                                                            <td className="px-3 py-2">{w.label}</td>
                                                             <td className="px-3 py-2 font-mono text-[12px]">{w.template}</td>
                                                             <td className="px-3 py-2 tabular-nums">{w.builds.runs ? `${w.builds.succeeded} / ${w.builds.runs}` : '–'}</td>
                                                             <td className="px-3 py-2 tabular-nums">{w.tests.runs ? `${w.tests.passed} / ${w.tests.runs}` : '–'}</td>
@@ -272,14 +262,6 @@ function Report({ stats }: { stats: ImpactStats }) {
                 )}
             </section>
         </>
-    );
-}
-
-function DemoBadge() {
-    return (
-        <span className="rounded border border-amber-500/50 bg-amber-500/15 px-1 py-px align-middle font-sans text-[10px] font-semibold tracking-wide text-amber-300">
-            DEMO
-        </span>
     );
 }
 
