@@ -93,7 +93,7 @@ export function languageLabel(fileName: string): string {
 }
 
 // Tweaks the bundled github-dark theme so it matches this app's palette.
-const editorTheme = EditorView.theme({
+export const editorTheme = EditorView.theme({
     '&': {
         height: '100%',
         backgroundColor: '#101419',

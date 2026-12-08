@@ -1,12 +1,4 @@
 // src/pages/ImpactPage.tsx
-//
-// Public impact page (/impact): how many people used Corven, what they
-// built, and which workspaces deployed to CKB testnet. Data is anonymized by
-// the API: account labels are keyed hashes, and no names, emails, wallet
-// addresses, workspace names or file contents are ever returned.
-// Filters live in the URL so a single event can be shared, e.g.
-// /impact?cohort=thika-2026 or /impact?from=2026-11-20&to=2026-11-20.
-
 import { Fragment, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -14,9 +6,8 @@ import { ExternalLink } from 'lucide-react';
 
 import { impactApi, type ImpactFilters, type ImpactStats } from '../features/impact/impact.api';
 
-const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-const fmtDateTime = (iso: string) =>
-    new Date(iso).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const fmtDate = (iso: string) =>
+    new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 const shortHash = (hash: string) => `${hash.slice(0, 10)}…${hash.slice(-6)}`;
 
 function readFilters(params: URLSearchParams): ImpactFilters {
@@ -94,6 +85,8 @@ function FilterBar({
     const [to, setTo] = useState(filters.to?.slice(0, 10) ?? '');
     const [cohort, setCohort] = useState(filters.cohort ?? '');
 
+    const visibleCohorts = [...new Set([...(cohorts ?? []), ...(filters.cohort ? [filters.cohort] : [])])];
+
     const submit = (e: FormEvent) => {
         e.preventDefault();
         onApply({ from: from || undefined, to: to || undefined, cohort: cohort || undefined });
@@ -115,7 +108,7 @@ function FilterBar({
                 Event / cohort
                 <select value={cohort} onChange={(e) => setCohort(e.target.value)} className={input}>
                     <option value="">All</option>
-                    {[...new Set([...cohorts, ...(filters.cohort ? [filters.cohort] : [])])].map((c) => (
+                    {visibleCohorts.map((c) => (
                         <option key={c} value={c}>{c}</option>
                     ))}
                 </select>
@@ -141,134 +134,152 @@ function Stat({ label, value, detail }: { label: string; value: number; detail?:
 }
 
 function Report({ stats }: { stats: ImpactStats }) {
-    const t = stats.totals;
-    const testnetRows = stats.accounts.flatMap((a) =>
-        a.workspaces.flatMap((w) => w.testnetDeploys.map((d) => ({ account: a.label, workspace: w.label, ...d }))),
+    // Defensive: never trust field names / presence from the API blindly.
+    const t = stats.totals ?? ({} as ImpactStats['totals']);
+    const accounts = stats.accounts ?? [];
+    const testnetDeployments = accounts.flatMap((a) =>
+        (a.workspaces ?? []).flatMap((ws) =>
+            (Array.isArray(ws.testnetDeploys) ? ws.testnetDeploys : []).map((d) => ({
+                ...d,
+                accountLabel: a.label,
+                workspaceLabel: ws.name ?? ws.label,
+            })),
+        ),
     );
 
+    const displayedAccountTotal = t.accounts ?? 0;
+    const displayedWorkspaceTotal = t.workspaces ?? 0;
+    const displayedAccountsThatBuilt = t.accountsThatBuilt ?? 0;
+    const displayedAccountsThatTested = t.accountsThatRanTests ?? 0;
+
     return (
-        <>
-            <section className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">
-                <Stat label="Accounts" value={t.accounts} />
-                <Stat label="Workspaces" value={t.workspaces} />
-                <Stat label="Accounts that built" value={t.accountsThatBuilt} detail={`${t.accountsWithSuccessfulBuild} with a successful build · ${t.buildRuns} runs`} />
-                <Stat label="Accounts that ran tests" value={t.accountsThatRanTests} detail={`${t.accountsWithPassingTests} with passing tests · ${t.testRuns} runs`} />
-                <Stat label="Deployed to devnet" value={t.accountsDeployedDevnet} detail={`${t.devnetDeploys} deploys`} />
-                <Stat label="Deployed to testnet" value={t.accountsDeployedTestnet} detail={`${t.testnetDeploys} deploys`} />
+        <div className="mt-8 space-y-8">
+          
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <Stat
+                    label="Accounts"
+                    value={displayedAccountTotal}
+                    detail={`${t.guests ?? 0} guest · ${t.users ?? 0} signed in`}
+                />
+                <Stat label="Workspaces" value={displayedWorkspaceTotal} />
+                <Stat
+                    label="Accounts that built"
+                    value={displayedAccountsThatBuilt}
+                    detail={`${t.accountsWithSuccessfulBuild ?? 0} with a successful build · ${t.buildRuns ?? 0} runs`}
+                />
+                <Stat
+                    label="Accounts that ran tests"
+                    value={displayedAccountsThatTested}
+                    detail={`${t.accountsWithPassingTests ?? 0} with passing tests · ${t.testRuns ?? 0} runs`}
+                />
+                <Stat label="Accounts that deployed to devnet" value={t.accountsDeployedDevnet ?? 0} detail={`${t.devnetDeploys ?? 0} deploys`} />
+                <Stat label="Accounts that deployed to testnet" value={t.accountsDeployedTestnet ?? 0} detail={`${t.testnetDeploys ?? 0} deploys`} />
+            </div>
+
+            <section>
+                <h2 className="text-[15px] font-semibold">Testnet deployments</h2>
+                <div className="mt-2 overflow-x-auto rounded-xl border border-outline-variant/30">
+                    <table className="w-full min-w-[640px] border-collapse text-[13px]">
+                        <thead className="bg-surface-container text-left text-[12px] text-on-surface-variant">
+                            <tr>
+                                <th className="px-3 py-2 font-medium">When</th>
+                                <th className="px-3 py-2 font-medium">Account</th>
+                                <th className="px-3 py-2 font-medium">Workspace</th>
+                                <th className="px-3 py-2 font-medium">Transaction</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {testnetDeployments.length === 0 && (
+                                <tr className="border-t border-outline-variant/20">
+                                    <td className="px-3 py-2 text-on-surface-variant" colSpan={4}>No testnet deployments recorded.</td>
+                                </tr>
+                            )}
+                            {testnetDeployments.map((d, i) => (
+                                <tr key={`${d.txHash}-${i}`} className="border-t border-outline-variant/20">
+                                    <td className="px-3 py-2 whitespace-nowrap">{fmtDate(d.at)}</td>
+                                    <td className="px-3 py-2">{d.accountLabel}</td>
+                                    <td className="px-3 py-2">{d.workspaceLabel}</td>
+                                    <td className="px-3 py-2">
+                                        <a
+                                            href={d.explorerUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-1 text-primary hover:underline"
+                                        >
+                                            {shortHash(d.txHash)}
+                                            <ExternalLink className="h-3 w-3" />
+                                        </a>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
             </section>
 
-            <p className="mt-3 text-[12px] text-on-surface-variant">
-                {stats.activityRecordedSince
-                    ? `Build and test runs have been recorded since ${fmtDateTime(stats.activityRecordedSince)}; earlier runs were not stored and are not counted.`
-                    : 'Build and test runs are not recorded yet; counts start once the first one happens.'}{' '}
-                Devnet and testnet deploys come from deployment records. Updated {fmtDateTime(stats.generatedAt)}.
-            </p>
-
-            {testnetRows.length > 0 && (
-                <section className="mt-10">
-                    <h2 className="text-[16px] font-semibold">Testnet deployments</h2>
-                    <div className="mt-3 overflow-x-auto rounded-xl border border-outline-variant/30">
-                        <table className="w-full min-w-[560px] text-left text-[13px]">
-                            <thead className="bg-surface-container text-[12px] text-on-surface-variant">
-                                <tr>
-                                    <th className="px-3 py-2 font-medium">When</th>
-                                    <th className="px-3 py-2 font-medium">Account</th>
-                                    <th className="px-3 py-2 font-medium">Workspace</th>
-                                    <th className="px-3 py-2 font-medium">Transaction</th>
+            <section>
+                <h2 className="text-[15px] font-semibold">Accounts and workspaces</h2>
+                <div className="mt-2 overflow-x-auto rounded-xl border border-outline-variant/30">
+                    <table className="w-full min-w-[820px] border-collapse text-[13px]">
+                        <thead className="bg-surface-container text-left text-[12px] text-on-surface-variant">
+                            <tr>
+                                <th className="px-3 py-2 font-medium">Account</th>
+                                <th className="px-3 py-2 font-medium">Workspace</th>
+                                <th className="px-3 py-2 font-medium">Created</th>
+                                <th className="px-3 py-2 font-medium">Template</th>
+                                <th className="px-3 py-2 font-medium">Builds (ok / runs)</th>
+                                <th className="px-3 py-2 font-medium">Tests (passed / runs)</th>
+                                <th className="px-3 py-2 font-medium">Devnet</th>
+                                <th className="px-3 py-2 font-medium">Testnet</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {accounts.length === 0 && (
+                                <tr className="border-t border-outline-variant/20">
+                                    <td className="px-3 py-2 text-on-surface-variant" colSpan={8}>No accounts recorded.</td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                {testnetRows.map((r) => (
-                                    <tr key={`${r.account}-${r.txHash}`} className="border-t border-outline-variant/20">
-                                        <td className="px-3 py-2 text-on-surface-variant">{fmtDateTime(r.at)}</td>
-                                        <td className="px-3 py-2 font-mono text-[12px]">{r.account}</td>
-                                        <td className="px-3 py-2">{r.workspace}</td>
-                                        <td className="px-3 py-2">
-                                            <TxLink hash={r.txHash} url={r.explorerUrl} />
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-            )}
-
-            <section className="mt-10">
-                <h2 className="text-[16px] font-semibold">Accounts and workspaces</h2>
-                {stats.truncated && (
-                    <p className="mt-1 text-[12px] text-on-surface-variant">Showing the first {stats.accounts.length} accounts; totals include all of them.</p>
-                )}
-                {stats.accounts.length === 0 ? (
-                    <p className="mt-3 text-[13px] text-on-surface-variant">No accounts match these filters.</p>
-                ) : (
-                    <div className="mt-3 overflow-x-auto rounded-xl border border-outline-variant/30">
-                        <table className="w-full min-w-[760px] text-left text-[13px]">
-                            <thead className="bg-surface-container text-[12px] text-on-surface-variant">
-                                <tr>
-                                    <th className="px-3 py-2 font-medium">Account</th>
-                                    <th className="px-3 py-2 font-medium">Signed up</th>
-                                    <th className="px-3 py-2 font-medium">Workspace</th>
-                                    <th className="px-3 py-2 font-medium">Template</th>
-                                    <th className="px-3 py-2 font-medium">Builds (ok / runs)</th>
-                                    <th className="px-3 py-2 font-medium">Tests (passed / runs)</th>
-                                    <th className="px-3 py-2 font-medium">Devnet</th>
-                                    <th className="px-3 py-2 font-medium">Testnet</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {stats.accounts.map((a) => {
-                                    const rows = a.workspaces.length > 0 ? a.workspaces : [null];
+                            )}
+                            {accounts.map((account) => {
+                                const workspaces = account.workspaces ?? [];
+                                if (workspaces.length === 0) {
                                     return (
-                                        <Fragment key={a.label}>
-                                            {rows.map((w, i) => (
-                                                <tr key={`${a.label}-${w?.label ?? 'none'}`} className={i === 0 ? 'border-t border-outline-variant/30' : ''}>
-                                                    {i === 0 && (
-                                                        <>
-                                                            <td rowSpan={rows.length} className="px-3 py-2 align-top">
-                                                                <div className="font-mono text-[12px]">{a.label}</div>
-                                                                <div className="mt-0.5 text-[11px] text-on-surface-variant">
-                                                                    {a.cohort ? `${a.cohort} · ` : ''}
-                                                                    {a.stillExists ? '' : 'guest session expired'}
-                                                                </div>
-                                                            </td>
-                                                            <td rowSpan={rows.length} className="px-3 py-2 align-top text-on-surface-variant">{fmtDate(a.signedUpAt)}</td>
-                                                        </>
-                                                    )}
-                                                    {w ? (
-                                                        <>
-                                                            <td className="px-3 py-2">{w.label}</td>
-                                                            <td className="px-3 py-2 font-mono text-[12px]">{w.template}</td>
-                                                            <td className="px-3 py-2 tabular-nums">{w.builds.runs ? `${w.builds.succeeded} / ${w.builds.runs}` : '–'}</td>
-                                                            <td className="px-3 py-2 tabular-nums">{w.tests.runs ? `${w.tests.passed} / ${w.tests.runs}` : '–'}</td>
-                                                            <td className="px-3 py-2 tabular-nums">{w.devnetDeploys || '–'}</td>
-                                                            <td className="px-3 py-2">
-                                                                {w.testnetDeploys.length === 0
-                                                                    ? '–'
-                                                                    : w.testnetDeploys.map((d) => <TxLink key={d.txHash} hash={d.txHash} url={d.explorerUrl} />)}
-                                                            </td>
-                                                        </>
-                                                    ) : (
-                                                        <td colSpan={6} className="px-3 py-2 text-on-surface-variant">No workspaces</td>
-                                                    )}
-                                                </tr>
-                                            ))}
-                                        </Fragment>
+                                        <tr key={account.label} className="border-t border-outline-variant/20">
+                                            <td className="px-3 py-2">{account.label}</td>
+                                            <td className="px-3 py-2 text-on-surface-variant" colSpan={7}>No workspaces</td>
+                                        </tr>
                                     );
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-            </section>
-        </>
-    );
-}
+                                }
+                                return (
+                                    <Fragment key={account.label}>
+                                        {workspaces.map((ws, i) => (
+                                            <tr key={`${account.label}-${i}`} className="border-t border-outline-variant/20">
+                                                {i === 0 && (
+                                                    <td className="px-3 py-2 align-top" rowSpan={workspaces.length}>
+                                                        {account.label}
+                                                        {!account.stillExists && (
+                                                            <div className="text-[11px] text-on-surface-variant">
+                                                                {account.type === 'guest' ? 'guest session expired' : 'account deleted'}
+                                                            </div>
+                                                        )}
+                                                    </td>
+                                                )}
+                                                <td className="px-3 py-2">{ws.name ?? ws.label}</td>
+                                                <td className="px-3 py-2 whitespace-nowrap">{ws.createdAt ? fmtDate(ws.createdAt) : '–'}</td>
+                                                <td className="px-3 py-2">{ws.template ?? '–'}</td>
+                                                <td className="px-3 py-2">{!ws.builds?.runs ? '–' : `${ws.builds.succeeded} / ${ws.builds.runs}`}</td>
+                                                <td className="px-3 py-2">{!ws.tests?.runs ? '–' : `${ws.tests.passed} / ${ws.tests.runs}`}</td>
+                                                <td className="px-3 py-2">{!ws.devnetDeploys ? '–' : ws.devnetDeploys}</td>
+                                                <td className="px-3 py-2">{!ws.testnetDeploys?.length ? '–' : ws.testnetDeploys.length}</td>
+                                            </tr>
+                                        ))}
+                                    </Fragment>
+                                );
+                            })}
 
-function TxLink({ hash, url }: { hash: string; url: string }) {
-    return (
-        <a href={url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 font-mono text-[12px] text-primary hover:underline">
-            {shortHash(hash)} <ExternalLink className="h-3 w-3" />
-        </a>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
     );
 }

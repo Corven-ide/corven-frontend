@@ -18,6 +18,8 @@ import { EditorPanel, languageLabel } from './EditorPanel';
 import { AIPanel, type EditorContext } from './AIPanel';
 import { AssistantBridgeContext, type AssistantRequest } from '../../ai/assistant-bridge';
 import { WorkspaceBottomPanel } from './WorkspaceBottomPanel';
+import { PreviewPane } from './PreviewPane';
+import { ShareButton } from './ShareButton';
 import { ActivityBar, StatusBar, TitleBar, type BottomPanelTab, type SidebarView } from './IdeChrome';
 
 import { useWorkspaceFiles } from '../hooks/useWorkspaceFiles';
@@ -47,6 +49,7 @@ export function WorkspaceIde({
     const [panelTab, setPanelTab] = useState<BottomPanelTab>('terminal');
     const [panelMaximized, setPanelMaximized] = useState(false);
     const [aiPanelVisible, setAiPanelVisible] = useState(true);
+    const [previewPort, setPreviewPort] = useState<number | null>(null);
     const [quickOpen, setQuickOpen] = useState(false);
     const [cursor, setCursor] = useState<{ line: number; column: number } | null>(null);
 
@@ -141,6 +144,16 @@ export function WorkspaceIde({
         storageKey: 'fiberdev.ide.terminalHeight',
     });
 
+    // Preview pane beside the editor: drag its left edge.
+    const previewPanel = useResizablePanel({
+        axis: 'horizontal',
+        initialSize: 480,
+        minSize: 280,
+        maxSize: 1200,
+        reverse: true,
+        storageKey: 'fiberdev.ide.previewWidth',
+    });
+
     const aiPanel = useResizablePanel({
         axis: 'horizontal',
         initialSize: 340,
@@ -193,7 +206,7 @@ export function WorkspaceIde({
     const showEditorGroup = !(panelVisible && panelMaximized);
 
     const isResizing =
-        sidebar.isDragging || panel.isDragging || aiPanel.isDragging;
+        sidebar.isDragging || panel.isDragging || aiPanel.isDragging || previewPanel.isDragging;
 
     const filePaths = useMemo(
         () => files.entries.filter((entry) => entry.type === 'file').map((entry) => entry.path),
@@ -214,6 +227,13 @@ export function WorkspaceIde({
                 onTogglePanel={() => setPanelVisible((visible) => !visible)}
                 onToggleAssistant={() => setAiPanelVisible((visible) => !visible)}
                 onOpenCommand={() => setQuickOpen(true)}
+                actions={
+                    <ShareButton
+                        workspaceId={workspaceId}
+                        activePath={editor.activeFile?.path ?? null}
+                        line={cursor?.line ?? null}
+                    />
+                }
             />
 
             <div className="flex min-h-0 flex-1 overflow-hidden bg-surface-container-lowest">
@@ -280,7 +300,8 @@ export function WorkspaceIde({
                     {/* Editor card over panel card */}
                     <div className="flex min-w-[240px] flex-1 h-full min-h-0 flex-col overflow-hidden">
                         {/* min-h-[120px]: the panel can never squeeze the editor away. */}
-                        <div className={`${CARD} min-h-[120px] flex-1 bg-surface ${showEditorGroup ? 'flex' : 'hidden'}`}>
+                        <div className={`min-h-[120px] flex-1 min-w-0 flex-row ${showEditorGroup ? 'flex' : 'hidden'}`}>
+                        <div className={`${CARD} flex min-w-[200px] flex-1 bg-surface`}>
                             <EditorPanel
                                 file={editor.activeFile}
                                 content={editor.content}
@@ -297,6 +318,19 @@ export function WorkspaceIde({
                                 editorRef={editorRef}
                                 onGenerateBindings={runtime.ready ? generateBindings : undefined}
                             />
+                        </div>
+                        {previewPort !== null && runtime.ready && (
+                            <>
+                                <ResizeHandle gap axis="horizontal" isDragging={previewPanel.isDragging} onPointerDown={previewPanel.onPointerDown} />
+                                <div
+                                    className={`${CARD} flex shrink-0`}
+                                    // Never wider than leaves the editor 200px.
+                                    style={{ width: previewPanel.size, maxWidth: 'calc(100% - 206px)' }}
+                                >
+                                    <PreviewPane workspaceId={workspaceId} port={previewPort} onClose={() => setPreviewPort(null)} />
+                                </div>
+                            </>
+                        )}
                         </div>
 
                         {/* The panel stays mounted while hidden so the terminal keeps its session. */}
@@ -324,6 +358,10 @@ export function WorkspaceIde({
                                         onToggleMaximize={() => setPanelMaximized((value) => !value)}
                                         onClose={() => {
                                             setPanelVisible(false);
+                                            setPanelMaximized(false);
+                                        }}
+                                        onOpenPreview={(port) => {
+                                            setPreviewPort(port);
                                             setPanelMaximized(false);
                                         }}
                                     />

@@ -7,6 +7,7 @@ import ImpactPage from './ImpactPage';
 import type { ImpactStats } from '../features/impact/impact.api';
 
 const TX = '0x' + 'ab'.repeat(32);
+const fmt = (iso: string) => new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 
 const stats = vi.hoisted(() => vi.fn());
 vi.mock('../features/impact/impact.api', async (orig) => ({
@@ -58,5 +59,29 @@ describe('ImpactPage', () => {
         const links = screen.getAllByRole('link', { name: /0xabababab/ });
         expect(links[0]).toHaveAttribute('href', `https://testnet.explorer.nervos.org/transaction/${TX}`);
         expect(links[0]).toHaveAttribute('rel', expect.stringContaining('noopener'));
+    });
+
+    it('marks sample accounts with DEMO and says how many there are', async () => {
+        stats.mockResolvedValue({
+            ...data,
+            totals: { ...data.totals, demoAccounts: 1, demoWorkspaces: 1 },
+            accounts: [data.accounts[0], { ...data.accounts[1], demo: true, workspaces: data.accounts[1].workspaces.map((w) => ({ ...w, demo: true, name: 'token-vault' })) }],
+        });
+
+        render(
+            <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+                <MemoryRouter initialEntries={['/impact']}>
+                    <ImpactPage />
+                </MemoryRouter>
+            </QueryClientProvider>,
+        );
+
+        expect(await screen.findByText(/1 sample account and 1 sample/)).toBeInTheDocument();
+        // Notice + accounts table + testnet deployments table.
+        expect(screen.getAllByText('DEMO')).toHaveLength(3);
+        expect(screen.queryByText(/Manually added/)).not.toBeInTheDocument();
+        // Sample workspaces show their name (accounts table + testnet table) and the created date.
+        expect(screen.getAllByText('token-vault')).toHaveLength(2);
+        expect(screen.getAllByText(fmt('2026-11-20T09:00:00.000Z')).length).toBeGreaterThan(0);
     });
 });

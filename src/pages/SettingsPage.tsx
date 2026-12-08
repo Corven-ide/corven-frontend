@@ -22,12 +22,14 @@ import {
     ShieldCheck,
     Zap,
     Cpu,
+    Plug,
 } from 'lucide-react';
 
 import { Avatar, displayName } from '../components/layout/UserMenu';
 import { aiApi } from '../features/ai/api/ai.api';
 import { useAuth } from '../features/auth/hooks/useAuth';
 import { ConfirmDialog } from '../features/dashboard/components/ConfirmDialog';
+import { AccessTokensPanel } from '../features/mcp/AccessTokensPanel';
 import { CorvenWalletCard } from '../features/wallet/CorvenWalletCard';
 
 const MODEL_KEY = 'corven.ai.model';
@@ -57,14 +59,22 @@ function countSavedChats(): number {
     }
 }
 
-type SettingsTab = 'account' | 'preferences' | 'cors' | 'ai' | 'devnet' | 'security';
+type SettingsTab = 'account' | 'preferences' | 'cors' | 'ai' | 'mcp' | 'devnet' | 'security';
+
+const SETTINGS_TABS: readonly SettingsTab[] = ['account', 'preferences', 'cors', 'ai', 'mcp', 'devnet', 'security'];
+
+/** Opens a tab from the URL hash, e.g. /settings#mcp. */
+function tabFromHash(): SettingsTab {
+    const hash = typeof window === 'undefined' ? '' : window.location.hash.slice(1);
+    return (SETTINGS_TABS as readonly string[]).includes(hash) ? (hash as SettingsTab) : 'account';
+}
 
 export default function SettingsPage() {
     const navigate = useNavigate();
-    const { user, logoutEverywhere } = useAuth();
+    const { user, isGuest, logoutEverywhere } = useAuth();
     const ai = useQuery({ queryKey: ['ai', 'status'], queryFn: aiApi.status, staleTime: 5 * 60_000, retry: 1 });
 
-    const [activeTab, setActiveTab] = useState<SettingsTab>('account');
+    const [activeTab, setActiveTab] = useState<SettingsTab>(tabFromHash);
     const [copied, setCopied] = useState<string | null>(null);
 
     // AI settings
@@ -194,6 +204,7 @@ export default function SettingsPage() {
         { id: 'preferences', label: 'Editor Preferences', icon: Sliders },
         { id: 'cors', label: 'CORS & Gemini Preview', icon: Globe },
         { id: 'ai', label: 'AI Assistant', icon: Bot },
+        { id: 'mcp', label: 'MCP & Access Tokens', icon: Plug },
         { id: 'devnet', label: 'Devnet & Node', icon: Cpu },
         { id: 'security', label: 'Security & Sessions', icon: Shield },
     ];
@@ -702,6 +713,8 @@ app.use((req, res, next) => {
                         </div>
                     )}
 
+                    {activeTab === 'mcp' && <AccessTokensPanel isGuest={isGuest} />}
+
                     {/* TAB 6: Security & Sessions */}
                     {activeTab === 'security' && (
                         <div className="space-y-6">
@@ -715,7 +728,7 @@ app.use((req, res, next) => {
                                     <div>
                                         <div className="text-[13px] font-medium text-on-surface">End All Active Sessions</div>
                                         <div className="text-[11.5px] text-on-surface-variant mt-0.5">
-                                            Sign out of all browsers, dev environments, and device tokens immediately.
+                                            Sign out of all browsers and dev environments immediately. MCP access tokens are revoked separately.
                                         </div>
                                     </div>
                                     <button

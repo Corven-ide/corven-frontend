@@ -950,7 +950,7 @@ export default function HomeView({ onStartBuilding, activeBlock }: HomeViewProps
                     {[
                         { h: 'Product', l: [['Workspaces', '#product'], ['Workflow', '#workflow'], ['Platform', '#platform'], ['Nodes', '/nodes']] },
                         { h: 'Resources', l: [['Documentation', '#'], ['CKB docs', 'https://docs.nervos.org'], ['Script templates', 'https://github.com/cryptape/ckb-script-templates'], ['Changelog', '#']] },
-                        { h: 'Project', l: [['Feedback', '#'], ['Privacy', '#'], ['Terms', '#']] },
+                        { h: 'Project', l: [['Feedback', '#'], ['Privacy', '/privacy'], ['Terms', '#']] },
                     ].map((col) => (
                         <div key={col.h}>
                             <div className="cv-mono text-[10.5px] uppercase tracking-[0.18em] text-[var(--dim)]">

@@ -16,6 +16,10 @@ import ConnectAppPage from '../pages/ConnectAppPage';
 import ConnectInvitePage from '../pages/ConnectInvitePage';
 import ConnectDocsPage from '../pages/ConnectDocsPage';
 import ImpactPage from '../pages/ImpactPage';
+import PrivacyPage from '../pages/PrivacyPage';
+import AdminPage from '../pages/AdminPage';
+import PreviewPage from '../pages/PreviewPage';
+import SharedWorkspacePage from '../pages/SharedWorkspacePage';
 import ConnectLayout from '../features/connect/layout/ConnectLayout';
 import ConnectAccountGate from '../features/connect/layout/ConnectAccountGate';
 
@@ -88,6 +92,28 @@ export const router = createBrowserRouter([
         // Public, anonymized usage numbers (no sign-in, no guest session).
         path: '/impact',
         element: <ImpactPage />,
+    },
+    {
+        // Admin dashboard: its own page, opened with the admin password only
+        // (no Corven sign-in, and no guest session is started).
+        path: '/admin',
+        element: <AdminPage />,
+    },
+    {
+        // Read-only shared workspace: the link is the access, so no sign-in
+        // and no guest session.
+        path: '/share/:token',
+        element: <SharedWorkspacePage />,
+    },
+    {
+        // Signs in to a workspace preview; standalone so no guest session starts.
+        path: '/preview/:workspaceId/:port',
+        element: <PreviewPage />,
+    },
+    {
+        // Public privacy policy. The Claude plugin's privacyPolicyUrl points here.
+        path: '/privacy',
+        element: <PrivacyPage />,
     },
     {
         // Landing page. "Open IDE" goes to /dashboard, where visitors

@@ -11,6 +11,8 @@ export interface ImpactFilters {
 
 export interface ImpactWorkspace {
     label: string;
+    /** Workspace name: sample (demo) records only; null or absent for real usage. */
+    name?: string | null;
     template: string;
     createdAt: string;
     builds: { runs: number; succeeded: number };

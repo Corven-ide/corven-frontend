@@ -9,6 +9,7 @@ import { AlertTriangle, ArrowLeft, Check, Loader2, Play, RotateCw } from 'lucide
 
 import { ApiError } from '../../../lib/api-client';
 import { useWorkspace } from '../hooks/useWorkspace';
+import { useAuth } from '../../auth/hooks/useAuth';
 import type { ProvisionStage, WorkspaceRuntimeStatus } from '../types/workspace.types';
 
 const STEPS: { stage: ProvisionStage; label: string; hint: string }[] = [
@@ -57,6 +58,21 @@ function Shell({ children }: { children: ReactNode }) {
             <div className="w-full max-w-[420px] rounded-lg border border-outline-variant/30 bg-surface-container p-6 shadow-2xl">{children}</div>
         </div>
     );
+}
+
+/** Title and explanation for a workspace that failed to load. */
+export function workspaceErrorText(error: unknown, isGuest: boolean): { title: string; body: string } {
+    if (error instanceof ApiError && error.status === 404) {
+        return {
+            title: 'Workspace not found',
+            body: isGuest
+                ? "It doesn't exist, or it belongs to a Corven account. You're using a guest session: sign in with the account that owns it."
+                : "It doesn't exist, or it belongs to another Corven account. Check you're signed in with the account that owns it.",
+        };
+    }
+    const message = error instanceof Error && error.message && !/internal server error/i.test(error.message) ? error.message : 'Please try again.';
+    if (error instanceof ApiError && error.status === 400) return { title: 'Workspace not found', body: message };
+    return { title: 'Couldn’t load this workspace', body: message };
 }
 
 function BackLink() {
@@ -261,6 +277,7 @@ export function WorkspaceStartup({ workspaceId, children }: { workspaceId: strin
         startDevnet,
         isStartingDevnet,
     } = useWorkspace(workspaceId);
+    const { isGuest } = useAuth();
 
     const autoStarted = useRef(false);
 
@@ -285,13 +302,18 @@ export function WorkspaceStartup({ workspaceId, children }: { workspaceId: strin
     const retry = () => void startWorkspace().catch(() => undefined);
 
     if (error) {
-        const notFound = error instanceof ApiError && (error.status === 404 || error.status === 400);
+        const text = workspaceErrorText(error, isGuest);
         return (
             <Shell>
-                <p className="text-[14px] font-semibold text-white">{notFound ? 'Workspace not found' : 'Couldn’t load this workspace'}</p>
-                <p className="mt-2 text-[13px] text-gray-400">{error instanceof Error ? error.message : 'Please try again.'}</p>
-                <div className="mt-6">
+                <p className="text-[14px] font-semibold text-white">{text.title}</p>
+                <p className="mt-2 text-[13px] text-gray-400">{text.body}</p>
+                <div className="mt-6 flex items-center gap-4">
                     <BackLink />
+                    {isGuest && error instanceof ApiError && error.status === 404 && (
+                        <Link to="/auth" className="text-[11.5px] font-mono text-primary hover:underline">
+                            Sign in
+                        </Link>
+                    )}
                 </div>
             </Shell>
         );

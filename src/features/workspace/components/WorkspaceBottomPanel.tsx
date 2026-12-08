@@ -1,7 +1,7 @@
 // src/features/workspace/components/WorkspaceBottomPanel.tsx
 //
 // The panel under the editor (VS Code's "panel"): terminal, build, tests,
-// deploy and debug. The open tab is controlled by the IDE
+// deploy, debug and ports. The open tab is controlled by the IDE
 // so the activity bar can switch to it.
 'use client';
 
@@ -12,6 +12,7 @@ import { TestsPanel } from './TestsPanel';
 import { BuildPanel } from './BuildPanel';
 import { DeployPanel } from '../../deploy/DeployPanel';
 import { DebugPanel } from '../../debugger/DebugPanel';
+import { PortsPanel } from './PortsPanel';
 import type { BottomPanelTab } from './IdeChrome';
 
 const TABS: { id: BottomPanelTab; label: string }[] = [
@@ -20,6 +21,7 @@ const TABS: { id: BottomPanelTab; label: string }[] = [
     { id: 'tests', label: 'Tests' },
     { id: 'debug', label: 'Debug Console' },
     { id: 'deploy', label: 'Deploy' },
+    { id: 'ports', label: 'Ports' },
 ];
 
 interface WorkspaceBottomPanelProps {
@@ -29,6 +31,7 @@ interface WorkspaceBottomPanelProps {
     maximized: boolean;
     onToggleMaximize: () => void;
     onClose: () => void;
+    onOpenPreview: (port: number) => void;
 }
 
 export function WorkspaceBottomPanel({
@@ -38,6 +41,7 @@ export function WorkspaceBottomPanel({
     maximized,
     onToggleMaximize,
     onClose,
+    onOpenPreview,
 }: WorkspaceBottomPanelProps) {
     return (
         <section className="flex h-full min-h-0 flex-col bg-surface-container-lowest">
@@ -99,6 +103,9 @@ export function WorkspaceBottomPanel({
                 </div>
                 <div className={activeTab === 'debug' ? 'h-full' : 'hidden'}>
                     <DebugPanel workspaceId={workspaceId} active={activeTab === 'debug'} />
+                </div>
+                <div className={activeTab === 'ports' ? 'h-full' : 'hidden'}>
+                    <PortsPanel workspaceId={workspaceId} active={activeTab === 'ports'} onOpenPreview={onOpenPreview} />
                 </div>
             </div>
         </section>

@@ -29,7 +29,7 @@ import { useAuth } from '../../auth/hooks/useAuth';
 import { UserMenu } from '../../../components/layout/UserMenu';
 
 export type SidebarView = 'explorer' | 'devnet';
-export type BottomPanelTab = 'terminal' | 'tests' | 'build' | 'deploy' | 'debug';
+export type BottomPanelTab = 'terminal' | 'tests' | 'build' | 'deploy' | 'debug' | 'ports';
 
 // ---------------------------------------------------------------- Title bar
 
@@ -42,6 +42,8 @@ interface TitleBarProps {
     onTogglePanel: () => void;
     onToggleAssistant: () => void;
     onOpenCommand: () => void;
+    /** Shown before the layout toggles, e.g. the Share button. */
+    actions?: ReactNode;
 }
 
 export function TitleBar({
@@ -53,6 +55,7 @@ export function TitleBar({
     onTogglePanel,
     onToggleAssistant,
     onOpenCommand,
+    actions,
 }: TitleBarProps) {
     const { user, isGuest, logout } = useAuth();
     const navigate = useNavigate();
@@ -84,6 +87,7 @@ export function TitleBar({
             </button>
 
             <div className="flex shrink-0 items-center gap-0.5">
+                {actions}
                 <IconToggle label="Toggle primary sidebar" active={sidebarVisible} onClick={onToggleSidebar}>
                     <PanelLeft className="h-4 w-4" />
                 </IconToggle>
