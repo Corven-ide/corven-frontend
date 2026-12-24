@@ -20,6 +20,7 @@ import { AssistantBridgeContext, type AssistantRequest } from '../../ai/assistan
 import { WorkspaceBottomPanel } from './WorkspaceBottomPanel';
 import { PreviewPane } from './PreviewPane';
 import { ShareButton } from './ShareButton';
+import { FiberPanel } from '../../fiber/FiberPanel';
 import { ActivityBar, StatusBar, TitleBar, type BottomPanelTab, type SidebarView } from './IdeChrome';
 
 import { useWorkspaceFiles } from '../hooks/useWorkspaceFiles';
@@ -279,6 +280,8 @@ export function WorkspaceIde({
                                             await files.deleteFile(path);
                                         }}
                                     />
+                                ) : sidebarView === 'fiber' ? (
+                                    <FiberPanel workspaceId={workspaceId} running={runtime.ready} />
                                 ) : (
                                     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
                                         <div className="flex h-9 shrink-0 items-center px-5 text-[11px] font-medium uppercase tracking-wider text-on-surface-variant">

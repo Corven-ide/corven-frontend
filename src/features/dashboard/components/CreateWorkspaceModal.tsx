@@ -1,7 +1,9 @@
 // src/features/dashboard/components/CreateWorkspaceModal.tsx
 import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useWorkspaces } from '../hooks/useWorkspaces';
 import { useAuth } from '../../auth/hooks/useAuth';
+import { workspaceApi } from '../../workspace/api/workspace.api';
 import type { Workspace } from '../../workspace/types/workspace.types';
 
 interface CreateWorkspaceModalProps {
@@ -20,7 +22,8 @@ export function CreateWorkspaceModal({
     const { createWorkspace, isCreating, createError, resetCreateError } = useWorkspaces();
 
     const [name, setName] = useState('');
-    const [selectedFramework, setSelectedFramework] = useState<'rust' | 'c'>('rust');
+    const [templateId, setTemplateId] = useState(initialTemplateId || 'hello-world');
+    const templates = useQuery({ queryKey: ['workspace-templates'], queryFn: () => workspaceApi.templates(), staleTime: 5 * 60_000, enabled: isOpen });
     const [prewarm, setPrewarm] = useState(true);
     const { isGuest } = useAuth();
     const [temporary, setTemporary] = useState(false);
@@ -38,7 +41,6 @@ export function CreateWorkspaceModal({
         e.preventDefault();
         if (!name.trim() || isCreating) return;
 
-        const templateId = selectedFramework === 'rust' ? (initialTemplateId || 'hello-world') : 'c-native';
 
         try {
             const workspace = await createWorkspace({
@@ -91,29 +93,24 @@ export function CreateWorkspaceModal({
                     </div>
 
                     <div className="flex flex-col gap-1">
-                        <label className="text-[10px] uppercase font-semibold tracking-wider text-on-surface-variant">Framework & Runtime</label>
-                        <div className="grid grid-cols-2 gap-1.5">
-                            <div
-                                onClick={() => setSelectedFramework('rust')}
-                                className={`p-2 rounded cursor-pointer flex flex-col gap-0.5 border transition-all ${selectedFramework === 'rust'
-                                        ? 'bg-surface-container-high border-primary/50 text-primary'
-                                        : 'bg-surface-container-lowest border-outline-variant/20 hover:bg-surface-container-high text-on-surface'
-                                    }`}
-                            >
-                                <span className="text-[11px] font-medium leading-tight">Rust Capsule</span>
-                                <span className="text-[9.5px] font-mono text-on-surface-variant leading-tight">Recommended for high security</span>
-                            </div>
-
-                            <div
-                                onClick={() => setSelectedFramework('c')}
-                                className={`p-2 rounded cursor-pointer flex flex-col gap-0.5 border transition-all ${selectedFramework === 'c'
-                                        ? 'bg-surface-container-high border-primary/50 text-primary'
-                                        : 'bg-surface-container-lowest border-outline-variant/20 hover:bg-surface-container-high text-on-surface'
-                                    }`}
-                            >
-                                <span className="text-[11px] font-medium leading-tight">C Native</span>
-                                <span className="text-[9.5px] font-mono text-on-surface-variant leading-tight">Ultra-compact cycle size</span>
-                            </div>
+                        <span className="text-[10px] uppercase font-semibold tracking-wider text-on-surface-variant">Template</span>
+                        <div role="radiogroup" aria-label="Template" className="grid max-h-56 grid-cols-2 gap-1.5 overflow-y-auto">
+                            {(templates.data ?? [{ id: 'hello-world', name: 'Hello world', description: 'The minimal Rust CKB contract.', contracts: [] }]).map((t) => (
+                                <button
+                                    key={t.id}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={templateId === t.id}
+                                    onClick={() => setTemplateId(t.id)}
+                                    className={`p-2 rounded text-left flex flex-col gap-0.5 border transition-all ${templateId === t.id
+                                            ? 'bg-surface-container-high border-primary/50 text-primary'
+                                            : 'bg-surface-container-lowest border-outline-variant/20 hover:bg-surface-container-high text-on-surface'
+                                        }`}
+                                >
+                                    <span className="text-[11px] font-medium leading-tight">{t.name}</span>
+                                    <span className="text-[9.5px] text-on-surface-variant leading-snug">{t.description}</span>
+                                </button>
+                            ))}
                         </div>
                     </div>
 

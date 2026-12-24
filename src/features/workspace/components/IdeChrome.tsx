@@ -23,12 +23,13 @@ import {
     Search,
     Settings,
     Sparkles,
+    Zap,
 } from 'lucide-react';
 
 import { useAuth } from '../../auth/hooks/useAuth';
 import { UserMenu } from '../../../components/layout/UserMenu';
 
-export type SidebarView = 'explorer' | 'devnet';
+export type SidebarView = 'explorer' | 'devnet' | 'fiber';
 export type BottomPanelTab = 'terminal' | 'tests' | 'build' | 'deploy' | 'debug' | 'ports';
 
 // ---------------------------------------------------------------- Title bar
@@ -186,6 +187,9 @@ export function ActivityBar({
                 </ActivityButton>
                 <ActivityButton label="Devnet" active={viewActive('devnet')} onClick={() => onSelectView('devnet')}>
                     <Boxes className="h-[22px] w-[22px]" />
+                </ActivityButton>
+                <ActivityButton label="Fiber" active={viewActive('fiber')} onClick={() => onSelectView('fiber')}>
+                    <Zap className="h-[22px] w-[22px]" />
                 </ActivityButton>
                 <ActivityButton label="Build" active={panelActive('build')} onClick={() => onOpenPanel('build')}>
                     <Hammer className="h-[22px] w-[22px]" />
